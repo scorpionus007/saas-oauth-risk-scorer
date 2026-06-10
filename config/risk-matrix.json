@@ -1,0 +1,200 @@
+{
+  "version": "1.0.0",
+  "description": "OAuth and GitHub App permission risk scoring matrix for SaaS OAuth Risk Scorer",
+  "tiers": {
+    "Critical": { "minScore": 8, "color": "#dc2626" },
+    "High": { "minScore": 5, "color": "#ea580c" },
+    "Medium": { "minScore": 3, "color": "#ca8a04" },
+    "Low": { "minScore": 0, "color": "#6b7280" }
+  },
+  "multipliers": [
+    {
+      "id": "user_coverage_high",
+      "label": "Wide user exposure",
+      "points": 2,
+      "condition": "authorized_users / total_org_users > 0.5"
+    },
+    {
+      "id": "github_org_wide",
+      "label": "GitHub org-wide install",
+      "points": 1,
+      "condition": "repository_selection = 'all'"
+    },
+    {
+      "id": "unverified_app",
+      "label": "Not in official marketplace",
+      "points": 1,
+      "condition": "marketplace_verified = false"
+    },
+    {
+      "id": "cross_platform",
+      "label": "Present on GW and GitHub",
+      "points": 0,
+      "flag": "CROSS_PLATFORM",
+      "condition": "matched in cross_platform_apps"
+    }
+  ],
+  "googleWorkspaceScopes": [
+    {
+      "pattern": "%mail.google.com%",
+      "label": "Gmail Full Access",
+      "classification": "restricted",
+      "score": 10,
+      "reason": "Read, send, permanently delete all email"
+    },
+    {
+      "pattern": "%admin.directory.user%",
+      "excludePattern": "%readonly%",
+      "label": "Admin: Manage Users",
+      "classification": "restricted",
+      "score": 10,
+      "reason": "Create, modify, delete domain users"
+    },
+    {
+      "pattern": "%admin.directory.group%",
+      "excludePattern": "%readonly%",
+      "label": "Admin: Manage Groups",
+      "classification": "restricted",
+      "score": 10,
+      "reason": "Manage group provisioning"
+    },
+    {
+      "pattern": "%admin%",
+      "label": "Admin SDK",
+      "classification": "restricted",
+      "score": 10,
+      "reason": "Broad directory admin capabilities"
+    },
+    {
+      "pattern": "%auth/drive%",
+      "excludePatterns": ["%readonly%", "%file%", "%appdata%"],
+      "label": "Google Drive Full",
+      "classification": "restricted",
+      "score": 10,
+      "reason": "Full Drive read/write/delete"
+    },
+    {
+      "pattern": "%gmail.modify%",
+      "label": "Gmail Modify",
+      "classification": "sensitive",
+      "score": 7,
+      "reason": "Modify all email including forwarding rules"
+    },
+    {
+      "pattern": "%gmail.compose%",
+      "label": "Gmail Compose",
+      "classification": "sensitive",
+      "score": 7,
+      "reason": "Compose and send email as user"
+    },
+    {
+      "pattern": "%calendar%",
+      "excludePattern": "%readonly%",
+      "label": "Calendar Write",
+      "classification": "sensitive",
+      "score": 7,
+      "reason": "Edit calendar events"
+    },
+    {
+      "pattern": "%contacts%",
+      "excludePattern": "%readonly%",
+      "label": "Contacts Write",
+      "classification": "sensitive",
+      "score": 7,
+      "reason": "Read/write org contacts"
+    },
+    {
+      "pattern": "%drive.file%",
+      "label": "Drive Per-File",
+      "classification": "sensitive",
+      "score": 7,
+      "reason": "Access files user opens with app"
+    },
+    {
+      "pattern": "%gmail.readonly%",
+      "label": "Gmail Read-Only",
+      "classification": "sensitive",
+      "score": 4,
+      "reason": "Passive email harvest"
+    },
+    {
+      "pattern": "%drive.readonly%",
+      "label": "Drive Read-Only",
+      "classification": "sensitive",
+      "score": 4,
+      "reason": "Document exfiltration risk"
+    },
+    {
+      "pattern": "%spreadsheets%",
+      "label": "Sheets Access",
+      "classification": "sensitive",
+      "score": 4,
+      "reason": "May contain business-sensitive data"
+    },
+    {
+      "pattern": "%openid%",
+      "label": "Basic Identity",
+      "classification": "non-sensitive",
+      "score": 1,
+      "reason": "Minimal data access"
+    }
+  ],
+  "githubPermissions": [
+    {
+      "permission": "administration",
+      "level": "write",
+      "label": "Org/Repo Administration",
+      "score": 10,
+      "reason": "Full admin control over repos and settings"
+    },
+    {
+      "permission": "secrets",
+      "level": "write",
+      "label": "Secrets Write",
+      "score": 10,
+      "reason": "Read/inject CI/CD secrets"
+    },
+    {
+      "permission": "workflows",
+      "level": "write",
+      "label": "GitHub Actions Write",
+      "score": 10,
+      "reason": "Modify pipeline definitions"
+    },
+    {
+      "permission": "contents",
+      "level": "write",
+      "label": "Repository Code Write",
+      "score": 7,
+      "reason": "Push commits to any branch"
+    },
+    {
+      "permission": "deployments",
+      "level": "write",
+      "label": "Deployments Write",
+      "score": 7,
+      "reason": "Trigger production deployments"
+    },
+    {
+      "permission": "pull_requests",
+      "level": "write",
+      "label": "Pull Requests Write",
+      "score": 4,
+      "reason": "Merge PRs, bypass review gates"
+    },
+    {
+      "permission": "contents",
+      "level": "read",
+      "label": "Repository Code Read",
+      "score": 4,
+      "reason": "Source code and credential hunting"
+    },
+    {
+      "permission": "metadata",
+      "level": "read",
+      "label": "Metadata Read",
+      "score": 1,
+      "reason": "Standard integration baseline"
+    }
+  ]
+}

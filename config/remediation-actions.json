@@ -1,0 +1,56 @@
+{
+  "actions": {
+    "Critical": {
+      "priority": "P0",
+      "action": "Revoke immediately",
+      "steps": [
+        "Revoke app access in Google Admin or GitHub org settings",
+        "Identify all users who authorized the app",
+        "Check audit logs for data exfiltration indicators",
+        "Re-authorize only if business-justified with scopes reduced"
+      ],
+      "sla": "Within 24 hours"
+    },
+    "High": {
+      "priority": "P1",
+      "action": "Scheduled review within 7 days",
+      "steps": [
+        "Confirm business need for each granted scope",
+        "Contact vendor to request scope downgrade",
+        "Restrict to named users if full org access is unnecessary",
+        "Add to third-party risk register"
+      ],
+      "sla": "Within 7 days"
+    },
+    "Medium": {
+      "priority": "P2",
+      "action": "Quarterly review",
+      "steps": [
+        "Add to third-party risk register",
+        "Review access on quarterly cycle",
+        "Monitor for scope expansion"
+      ],
+      "sla": "Within 90 days"
+    },
+    "Low": {
+      "priority": "P3",
+      "action": "Monitor",
+      "steps": [
+        "Track in inventory",
+        "No immediate action required"
+      ],
+      "sla": "Annual review"
+    },
+    "CROSS_PLATFORM": {
+      "priority": "P0",
+      "action": "Escalate — cross-platform exposure",
+      "steps": [
+        "Treat as one tier higher than the highest single-platform score",
+        "Log as cross-system exposure in risk register",
+        "Review both Google Workspace and GitHub access together",
+        "Coordinate revocation across both platforms"
+      ],
+      "sla": "Within 24 hours"
+    }
+  }
+}
