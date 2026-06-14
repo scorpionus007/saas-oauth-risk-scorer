@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "description": "Org-approved apps: score still calculated but Critical/High alerts suppressed. Security team has vetted these.",
+  "apps": [
+    {
+      "patterns": ["sola-security", "sola-security-app"],
+      "platform": "GitHub",
+      "reason": "Own security platform — org-wide access expected",
+      "suppress_alerts": true,
+      "vendor_trust_override": 95
+    }
+  ]
+}

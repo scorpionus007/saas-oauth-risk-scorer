@@ -2,8 +2,8 @@
   "mcpServers": {
     "sola-security": {
       "url": "https://api.sola.security/mcp",
-      "headers": {
-        "Authorization": "Bearer YOUR_SOLA_CLIENT_ID"
+      "oauth": {
+        "clientId": "YOUR_SOLA_CLIENT_ID"
       }
     }
   }

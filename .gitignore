@@ -1,6 +1,19 @@
+# Secrets
 .env
 .env.*
 !.env.example
 *.pem
+
+# Next.js build output
+dashboard/.next/
+dashboard/out/
+
+# Dependencies
+dashboard/node_modules/
+
+# TypeScript build info
+dashboard/tsconfig.tsbuildinfo
+
+# OS
 .DS_Store
 Thumbs.db

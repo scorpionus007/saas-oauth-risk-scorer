@@ -9,13 +9,13 @@ Connect Google Workspace + GitHub
     ↓
 OAuth data syncs automatically
     ↓
-"Run Audit" — queries score every app
+Dashboard: "Run OAuth Audit" — MCP queries + composite scoring
     ↓
-Dashboard: risk tiers, search, remediation
+Risk tiers, search, remediation, score breakdown
     ↓
-Alerts fire on Critical / new apps
+Alerts page: review High/Critical apps
     ↓
-Slack notification to security team
+Send to Slack → #security-alerts
 ```
 
 ## Step-by-step
@@ -24,63 +24,68 @@ Slack notification to security team
 User logs into their Sola workspace. One account, one security graph.
 
 ### 2. Connect data sources
-- **Google Workspace:** full OAuth token inventory via `googleworkspace_oauth_tokens`
-- **GitHub:** all org app installations via `github_organization_app_installation`
+- **Google Workspace:** OAuth token inventory via `googleworkspace_oauth_token` (join `googleworkspace_user` for emails and org size)
+- **GitHub:** org app installations via `github_organization_app_installation`; member exposure via `github_organization_member`
 
 Read-only. Sola never modifies your stack.
 
 ### 3. Audit runs
-Once data is connected, the app queries run automatically:
+Dashboard calls Sola MCP and scores each app in-process:
 - Inventory every 3rd-party app on both platforms
-- Score each app by scope/permission risk
-- Apply multipliers (user coverage, org-wide install, cross-platform)
+- Compute **permission_raw** from scope sensitivity matrix
+- Apply **vendor trust** (curated + research profiles)
+- Add **exposure** (authorized users / org user count) and **context** modifiers
 - Attach remediation recommendation per app
 
-Primary output: `unified_oauth_audit` table.
+Primary output: ranked app list with composite scores in the dashboard (Sola query `composite_oauth_risk_scores` mirrors this for canvases).
 
 ### 4. Dashboard views
 
 **CISO Risk Overview**
 - Risk distribution (Critical / High / Medium / Low)
-- Top 5 riskiest apps
+- Top 5 riskiest apps by composite score
 - Users exposed to Critical apps
 - Cross-platform exposure
 - New apps this month
 
 **App Permission Drilldown**
-- Every scope, every user, every permission
-- Scope heatmap
-- Per-user OAuth exposure
+- Composite + permission raw columns
+- ScoreBreakdown: effective permission, vendor trust, exposure, context
+- Per-user OAuth exposure (GW) and org-wide GitHub exposure
 - Remediation actions
 
-### 5. OAuth search
+### 5. OAuth Search & Score AI
 
 Answer questions like:
 - Where is OAuth used in our org?
 - Which users authorized risky apps?
-- Where does Gmail access exist?
+- Why is this app Critical? (full score parameters)
 - Same vendor on GW and GitHub?
 - What got added in the last 7 days?
-
-See `prompts/05-oauth-search.md` for all search prompts.
 
 ### 6. Alerts and response
 
 | Alert | Trigger | Action |
 |-------|---------|--------|
-| High-Risk OAuth App | GW app scores Critical | Slack to #security-alerts |
-| Critical GitHub App | secrets:write or workflows:write | Slack to #security-alerts |
-| New SaaS App | App authorized in last 24h | Shadow IT notification |
+| P0 Critical | composite ≥ 20 | Slack (dashboard or Sola workflow) |
+| P1 High | composite ≥ 14 | Slack to #security-alerts |
+| Unknown vendor | reputation review + score ≥ 8 | Research queue |
+| New SaaS App | authorized in last 24h | Shadow IT notification |
+
+**Dashboard path:** Alerts page → configure webhook → **Send N to Slack** or per-app **Slack** button.
+
+See [docs/slack-alerts.md](slack-alerts.md) for webhook setup.
 
 ## What makes this different from inventory
 
 | Feature | Inventory only | This app |
 |---------|---------------|----------|
 | App list | ✓ | ✓ |
-| Risk score per app | ✗ | ✓ |
+| Composite risk score | ✗ | ✓ |
+| Vendor trust multiplier | ✗ | ✓ |
 | Scope risk classification | ✗ | ✓ |
 | User exposure weighting | ✗ | ✓ |
 | Cross-platform correlation | ✗ | ✓ |
 | Remediation recommendations | ✗ | ✓ |
-| OAuth search by user/scope | ✗ | ✓ |
-| Real-time Slack alerts | ✗ | ✓ |
+| OAuth search with score explain | ✗ | ✓ |
+| Slack alerts (webhook + Sola) | ✗ | ✓ |

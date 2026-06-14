@@ -14,25 +14,43 @@ const FEATURES = [
 
 export default function LandingPage() {
   const router = useRouter();
-  const [token, setToken] = useState("");
+  const [clientId, setClientId] = useState("");
+  const [clientSecret, setClientSecret] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   async function handleConnect(e: React.FormEvent) {
     e.preventDefault();
-    if (!token.trim()) return;
+    if (!clientId.trim() || !clientSecret.trim()) return;
     setLoading(true);
     setError("");
-    // Store token in sessionStorage, redirect to dashboard
-    sessionStorage.setItem("sola_token", token.trim());
-    setTimeout(() => {
+
+    const { validateSolaToken } = await import("@/lib/audit-api");
+    const { ok, error: validateError, needsDataSources } = await validateSolaToken(
+      clientId.trim(),
+      clientSecret.trim()
+    );
+
+    if (!ok) {
+      setError(validateError ?? "Could not connect to Sola MCP. Check Client ID and Secret Key.");
       setLoading(false);
-      router.push("/dashboard");
-    }, 800);
+      return;
+    }
+
+    sessionStorage.setItem("sola_client_id", clientId.trim());
+    sessionStorage.setItem("sola_client_secret", clientSecret.trim());
+    if (needsDataSources) {
+      sessionStorage.setItem("sola_needs_sources", "1");
+    } else {
+      sessionStorage.removeItem("sola_needs_sources");
+    }
+    setLoading(false);
+    router.push("/dashboard");
   }
 
   function handleDemo() {
-    sessionStorage.setItem("sola_token", "demo");
+    sessionStorage.setItem("sola_client_id", "demo");
+    sessionStorage.removeItem("sola_client_secret");
     router.push("/dashboard");
   }
 
@@ -79,15 +97,25 @@ export default function LandingPage() {
           style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
           <h2 className="font-semibold text-white mb-1">Connect your Sola workspace</h2>
           <p className="text-xs mb-5" style={{ color: "var(--text-muted)" }}>
-            Generate a token at Sola → Settings → Privacy and Security → Personal Tokens
+            Sola → Settings → Privacy and Security → Personal Tokens → copy <strong>Client ID</strong> and <strong>Secret Key</strong>
           </p>
 
           <form onSubmit={handleConnect} className="space-y-3">
             <input
               type="password"
-              placeholder="Paste your Sola Client ID"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
+              placeholder="Client ID"
+              value={clientId}
+              onChange={(e) => setClientId(e.target.value)}
+              className="w-full px-4 py-2.5 rounded-lg text-sm text-white border outline-none transition-colors"
+              style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
+              onFocus={(e) => (e.target.style.borderColor = "#3b82f6")}
+              onBlur={(e) => (e.target.style.borderColor = "var(--border)")}
+            />
+            <input
+              type="password"
+              placeholder="Secret Key"
+              value={clientSecret}
+              onChange={(e) => setClientSecret(e.target.value)}
               className="w-full px-4 py-2.5 rounded-lg text-sm text-white border outline-none transition-colors"
               style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
               onFocus={(e) => (e.target.style.borderColor = "#3b82f6")}
@@ -96,7 +124,7 @@ export default function LandingPage() {
             {error && <p className="text-xs text-red-400">{error}</p>}
             <button
               type="submit"
-              disabled={loading || !token}
+              disabled={loading || !clientId || !clientSecret}
               className="w-full py-2.5 rounded-lg text-sm font-semibold text-white transition-opacity disabled:opacity-50"
               style={{ background: "#2563eb" }}
             >

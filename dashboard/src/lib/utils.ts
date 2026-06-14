@@ -32,20 +32,38 @@ export function riskHex(tier: RiskTier): string {
   }
 }
 
-export function platformColor(platform: string): string {
-  if (platform === "Google Workspace") return "bg-blue-500/15 text-blue-400 border-blue-500/30";
-  if (platform === "GitHub") return "bg-purple-500/15 text-purple-400 border-purple-500/30";
-  return "bg-slate-500/15 text-slate-400 border-slate-500/30";
+export function platformColor(_platform: string): string {
+  return "bg-blue-500/15 text-blue-400 border-blue-500/30";
 }
 
 export function formatDate(d: string): string {
-  if (!d) return "—";
-  return new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  if (!d || d === "—") return "—";
+  const parsed = new Date(d);
+  if (Number.isNaN(parsed.getTime()) || parsed.getFullYear() < 2000) return "—";
+  return parsed.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
 export function shortenScope(scope: string): string {
+  if (!scope) return "";
   return scope
     .replace("https://www.googleapis.com/auth/", "")
     .replace("https://mail.google.com/", "gmail.full")
-    .replace("openid", "openid");
+    .replace("https://www.google.com/accounts/OAuthLogin", "google.oauth-login");
+}
+
+export function formatScopesPreview(scopes: string[], max = 2): string {
+  return scopes
+    .slice(0, max)
+    .map(shortenScope)
+    .filter(Boolean)
+    .join(" · ");
+}
+
+const RECENT_DAYS = 30;
+
+export function isWithinRecentDays(d: string, days = RECENT_DAYS): boolean {
+  if (!d) return false;
+  const parsed = new Date(d);
+  if (Number.isNaN(parsed.getTime()) || parsed.getFullYear() < 2000) return false;
+  return parsed.getTime() >= Date.now() - days * 24 * 60 * 60 * 1000;
 }

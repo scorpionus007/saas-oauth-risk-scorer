@@ -1,13 +1,16 @@
+import { enrichAppsWithCompositeScore } from "./reputation-engine";
+import { buildStats } from "./transformers";
 import type {
   OAuthApp,
   UserExposure,
   ScopeEntry,
-  CrossPlatformApp,
   RecentApp,
   AuditStats,
 } from "./types";
 
-export const SAMPLE_APPS: OAuthApp[] = [
+export const DEMO_ORG_USERS = 250;
+
+const RAW_SAMPLE_APPS: OAuthApp[] = [
   {
     app_name: "Salesforce",
     client_id: "sf_001",
@@ -19,7 +22,6 @@ export const SAMPLE_APPS: OAuthApp[] = [
     last_authorized: "2026-06-08",
     first_authorized: "2024-03-12",
     recommended_action: "Revoke immediately — audit users and check for exfiltration",
-    is_cross_platform: true,
   },
   {
     app_name: "Notion",
@@ -32,21 +34,6 @@ export const SAMPLE_APPS: OAuthApp[] = [
     last_authorized: "2026-06-09",
     first_authorized: "2024-01-05",
     recommended_action: "Revoke immediately — audit users and check for exfiltration",
-    is_cross_platform: true,
-  },
-  {
-    app_name: "GitHub Actions Sync",
-    client_id: "gh_actions_001",
-    platform: "GitHub",
-    authorized_users: 0,
-    risk_score: 11,
-    risk_tier: "Critical",
-    scopes: ['{"secrets": "write", "workflows": "write", "contents": "read"}'],
-    last_authorized: "2026-05-22",
-    first_authorized: "2025-09-10",
-    recommended_action: "Revoke immediately — CI/CD supply chain risk",
-    repository_selection: "all",
-    is_cross_platform: false,
   },
   {
     app_name: "Zapier",
@@ -59,21 +46,6 @@ export const SAMPLE_APPS: OAuthApp[] = [
     last_authorized: "2026-06-01",
     first_authorized: "2023-11-20",
     recommended_action: "Revoke immediately — audit users and check for exfiltration",
-    is_cross_platform: false,
-  },
-  {
-    app_name: "Jira Automation",
-    client_id: "jira_gh_001",
-    platform: "GitHub",
-    authorized_users: 0,
-    risk_score: 8,
-    risk_tier: "Critical",
-    scopes: ['{"contents": "write", "pull_requests": "write", "issues": "write"}'],
-    last_authorized: "2026-06-05",
-    first_authorized: "2025-01-15",
-    recommended_action: "Revoke immediately — write access to source code",
-    repository_selection: "all",
-    is_cross_platform: true,
   },
   {
     app_name: "HubSpot",
@@ -86,7 +58,6 @@ export const SAMPLE_APPS: OAuthApp[] = [
     last_authorized: "2026-05-30",
     first_authorized: "2024-06-01",
     recommended_action: "Review within 7 days — confirm scope need, request downgrade",
-    is_cross_platform: false,
   },
   {
     app_name: "Calendly",
@@ -99,21 +70,6 @@ export const SAMPLE_APPS: OAuthApp[] = [
     last_authorized: "2026-06-09",
     first_authorized: "2023-08-14",
     recommended_action: "Review within 7 days — confirm scope need, request downgrade",
-    is_cross_platform: false,
-  },
-  {
-    app_name: "Vercel Deploy",
-    client_id: "vercel_001",
-    platform: "GitHub",
-    authorized_users: 0,
-    risk_score: 7,
-    risk_tier: "High",
-    scopes: ['{"contents": "write", "deployments": "write", "metadata": "read"}'],
-    last_authorized: "2026-06-07",
-    first_authorized: "2025-03-01",
-    recommended_action: "Review write access — restrict to selected repos",
-    repository_selection: "all",
-    is_cross_platform: false,
   },
   {
     app_name: "Loom",
@@ -126,21 +82,6 @@ export const SAMPLE_APPS: OAuthApp[] = [
     last_authorized: "2026-06-03",
     first_authorized: "2024-02-28",
     recommended_action: "Add to quarterly third-party risk review",
-    is_cross_platform: false,
-  },
-  {
-    app_name: "Figma",
-    client_id: "figma_gh_001",
-    platform: "GitHub",
-    authorized_users: 0,
-    risk_score: 4,
-    risk_tier: "Medium",
-    scopes: ['{"contents": "read", "metadata": "read"}'],
-    last_authorized: "2026-05-20",
-    first_authorized: "2024-09-05",
-    recommended_action: "Monitor — read-only or low-permission install",
-    repository_selection: "selected",
-    is_cross_platform: false,
   },
   {
     app_name: "Grammarly",
@@ -153,7 +94,6 @@ export const SAMPLE_APPS: OAuthApp[] = [
     last_authorized: "2026-06-09",
     first_authorized: "2023-04-10",
     recommended_action: "Add to quarterly third-party risk review",
-    is_cross_platform: false,
   },
   {
     app_name: "Slack",
@@ -166,23 +106,94 @@ export const SAMPLE_APPS: OAuthApp[] = [
     last_authorized: "2026-06-08",
     first_authorized: "2022-11-01",
     recommended_action: "Monitor — no immediate action",
-    is_cross_platform: false,
   },
   {
-    app_name: "Dependabot",
-    client_id: "dependabot_001",
-    platform: "GitHub",
-    authorized_users: 0,
-    risk_score: 1,
-    risk_tier: "Low",
-    scopes: ['{"metadata": "read", "pull_requests": "read"}'],
+    app_name: "Random OAuth Tool",
+    client_id: "unknown_001",
+    platform: "Google Workspace",
+    authorized_users: 3,
+    risk_score: 6,
+    risk_tier: "Medium",
+    scopes: ["https://www.googleapis.com/auth/drive.readonly", "https://www.googleapis.com/auth/gmail.readonly"],
     last_authorized: "2026-06-10",
-    first_authorized: "2023-01-01",
-    recommended_action: "Monitor — no immediate action",
-    repository_selection: "all",
-    is_cross_platform: false,
+    first_authorized: "2026-06-09",
+    recommended_action: "Review access",
+  },
+  {
+    app_name: "Notionn",
+    client_id: "typosquat_001",
+    platform: "Google Workspace",
+    authorized_users: 8,
+    risk_score: 8,
+    risk_tier: "High",
+    scopes: ["https://www.googleapis.com/auth/drive", "https://www.googleapis.com/auth/gmail.readonly"],
+    last_authorized: "2026-06-11",
+    first_authorized: "2026-06-10",
+    recommended_action: "Review access",
+  },
+  {
+    app_name: "Free PDF Converter Pro",
+    client_id: "suspicious_001",
+    platform: "Google Workspace",
+    authorized_users: 14,
+    risk_score: 7,
+    risk_tier: "High",
+    scopes: ["https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/drive.readonly"],
+    last_authorized: "2026-06-11",
+    first_authorized: "2026-06-08",
+    recommended_action: "Review access",
+  },
+  {
+    app_name: "Email Tracker Free",
+    client_id: "suspicious_002",
+    platform: "Google Workspace",
+    authorized_users: 22,
+    risk_score: 9,
+    risk_tier: "Critical",
+    scopes: ["https://mail.google.com/", "https://www.googleapis.com/auth/contacts.readonly"],
+    last_authorized: "2026-06-12",
+    first_authorized: "2026-06-07",
+    recommended_action: "Revoke immediately",
+  },
+  {
+    app_name: "Productivity Booster AI",
+    client_id: "shadow_001",
+    platform: "Google Workspace",
+    authorized_users: 5,
+    risk_score: 10,
+    risk_tier: "Critical",
+    scopes: ["https://www.googleapis.com/auth/gmail.modify", "https://www.googleapis.com/auth/drive"],
+    last_authorized: "2026-06-12",
+    first_authorized: "2026-06-11",
+    recommended_action: "Revoke immediately",
+  },
+  {
+    app_name: "OAuth Test App Dev",
+    client_id: "test_001",
+    platform: "Google Workspace",
+    authorized_users: 1,
+    risk_score: 12,
+    risk_tier: "Critical",
+    scopes: ["https://mail.google.com/", "https://www.googleapis.com/auth/admin.directory.user"],
+    last_authorized: "2026-06-13",
+    first_authorized: "2026-06-13",
+    recommended_action: "Revoke immediately",
+  },
+  {
+    app_name: "Calendly",
+    client_id: "calendly_safe",
+    platform: "Google Workspace",
+    authorized_users: 45,
+    risk_score: 4,
+    risk_tier: "Medium",
+    scopes: ["https://www.googleapis.com/auth/calendar", "openid", "email"],
+    last_authorized: "2026-06-09",
+    first_authorized: "2024-02-01",
+    recommended_action: "Monitor",
   },
 ];
+
+export const SAMPLE_APPS = enrichAppsWithCompositeScore(RAW_SAMPLE_APPS, { gw: DEMO_ORG_USERS });
 
 export const SAMPLE_USERS: UserExposure[] = [
   { user_email: "alice@company.com", platform: "Google Workspace", app_name: "Salesforce", scopes_granted: ["https://mail.google.com/", "https://www.googleapis.com/auth/drive"], last_authorized: "2026-06-08", scope_count: 3 },
@@ -192,6 +203,9 @@ export const SAMPLE_USERS: UserExposure[] = [
   { user_email: "carol@company.com", platform: "Google Workspace", app_name: "HubSpot", scopes_granted: ["https://www.googleapis.com/auth/gmail.modify"], last_authorized: "2026-05-20", scope_count: 1 },
   { user_email: "dan@company.com", platform: "Google Workspace", app_name: "Notion", scopes_granted: ["https://www.googleapis.com/auth/drive", "https://www.googleapis.com/auth/gmail.readonly"], last_authorized: "2026-06-05", scope_count: 2 },
   { user_email: "eve@company.com", platform: "Google Workspace", app_name: "Grammarly", scopes_granted: ["https://www.googleapis.com/auth/gmail.readonly"], last_authorized: "2026-06-09", scope_count: 1 },
+  { user_email: "frank@company.com", platform: "Google Workspace", app_name: "Notionn", scopes_granted: ["https://www.googleapis.com/auth/drive"], last_authorized: "2026-06-11", scope_count: 1 },
+  { user_email: "grace@company.com", platform: "Google Workspace", app_name: "Email Tracker Free", scopes_granted: ["https://mail.google.com/"], last_authorized: "2026-06-12", scope_count: 1 },
+  { user_email: "henry@company.com", platform: "Google Workspace", app_name: "Productivity Booster AI", scopes_granted: ["https://www.googleapis.com/auth/gmail.modify"], last_authorized: "2026-06-12", scope_count: 2 },
 ];
 
 export const SAMPLE_SCOPES: ScopeEntry[] = [
@@ -201,30 +215,14 @@ export const SAMPLE_SCOPES: ScopeEntry[] = [
   { scope: "https://www.googleapis.com/auth/gmail.modify", scope_category: "Gmail Modify", scope_risk: "High", app_name: "HubSpot", users_with_scope: 28, affected_users: ["carol@company.com", "...27 more"] },
   { scope: "https://www.googleapis.com/auth/gmail.readonly", scope_category: "Gmail Read-Only", scope_risk: "Medium", app_name: "Grammarly", users_with_scope: 211, affected_users: ["eve@company.com", "...210 more"] },
   { scope: "https://www.googleapis.com/auth/drive.readonly", scope_category: "Drive Read-Only", scope_risk: "Medium", app_name: "Loom", users_with_scope: 55, affected_users: ["...55 users"] },
-];
-
-export const SAMPLE_CROSS_PLATFORM: CrossPlatformApp[] = [
-  { app_name: "Salesforce", gw_users_exposed: 87, github_scope: "selected", platforms: "Google Workspace + GitHub", gw_risk_tier: "Critical", combined_risk_flag: "CRITICAL CROSS-PLATFORM", recommended_action: "Escalate — vendor has access on both platforms" },
-  { app_name: "Notion", gw_users_exposed: 134, github_scope: "selected", platforms: "Google Workspace + GitHub", gw_risk_tier: "Critical", combined_risk_flag: "CRITICAL CROSS-PLATFORM", recommended_action: "Escalate — vendor has access on both platforms" },
-  { app_name: "Jira Automation", gw_users_exposed: 22, github_scope: "all", platforms: "Google Workspace + GitHub", gw_risk_tier: "High", combined_risk_flag: "HIGH CROSS-PLATFORM", recommended_action: "Escalate — vendor has access on both platforms" },
+  { scope: "https://mail.google.com/", scope_category: "Gmail Full Access", scope_risk: "Critical", app_name: "Email Tracker Free", users_with_scope: 22, affected_users: ["grace@company.com", "...21 more"] },
+  { scope: "https://www.googleapis.com/auth/drive", scope_category: "Drive Full Access", scope_risk: "Critical", app_name: "Notionn", users_with_scope: 8, affected_users: ["frank@company.com", "...7 more"] },
 ];
 
 export const SAMPLE_RECENT: RecentApp[] = [
-  { platform: "GitHub", app_name: "NewCI Bot", first_seen: "2026-06-09", users_authorized: null, scopes: ['{"secrets": "write", "contents": "read"}'] },
-  { platform: "Google Workspace", app_name: "AnalyticsTool Pro", first_seen: "2026-06-07", users_authorized: 3, scopes: ["https://www.googleapis.com/auth/drive.readonly"] },
-  { platform: "Google Workspace", app_name: "AIWriter", first_seen: "2026-06-05", users_authorized: 12, scopes: ["https://www.googleapis.com/auth/gmail.modify", "https://www.googleapis.com/auth/drive"] },
-  { platform: "GitHub", app_name: "SecurityScan Action", first_seen: "2026-06-03", users_authorized: null, scopes: ['{"contents": "read", "metadata": "read"}'] },
+  { platform: "Google Workspace", app_name: "OAuth Test App Dev", first_seen: "2026-06-13", last_seen: "2026-06-13", users_authorized: 1, scopes: ["https://mail.google.com/", "https://www.googleapis.com/auth/admin.directory.user"] },
+  { platform: "Google Workspace", app_name: "Productivity Booster AI", first_seen: "2026-06-11", last_seen: "2026-06-11", users_authorized: 5, scopes: ["https://www.googleapis.com/auth/gmail.modify", "https://www.googleapis.com/auth/drive"] },
+  { platform: "Google Workspace", app_name: "Notionn", first_seen: "2026-06-10", last_seen: "2026-06-10", users_authorized: 8, scopes: ["https://www.googleapis.com/auth/drive"] },
 ];
 
-export const SAMPLE_STATS: AuditStats = {
-  total_apps: 13,
-  critical_count: 5,
-  high_count: 3,
-  medium_count: 3,
-  low_count: 2,
-  users_exposed_to_critical: 349,
-  cross_platform_count: 3,
-  gw_app_count: 9,
-  github_app_count: 5,
-  new_apps_30d: 4,
-};
+export const SAMPLE_STATS: AuditStats = buildStats(SAMPLE_APPS, SAMPLE_RECENT);

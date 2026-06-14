@@ -1,0 +1,68 @@
+{
+  "version": "2.0.0",
+  "name": "Composite OAuth Risk Score",
+  "formula": {
+    "description": "effective_permission = permission_raw * (2.0 - vendor_trust/100); composite = effective_permission + exposure_points + context_modifiers",
+    "vendor_risk_multiplier": "2.0 - (vendor_trust / 100)",
+    "exposure_cap": 8,
+    "exposure_formula": "min(8, (authorized_users / org_users) * 8)"
+  },
+  "tiers": {
+    "Critical": { "minScore": 20, "sla": "Immediate", "actions": ["revoke", "slack", "jira"] },
+    "High": { "minScore": 14, "sla": "24 hours", "actions": ["review", "slack", "jira"] },
+    "Medium": { "minScore": 8, "sla": "90 days", "actions": ["quarterly_review"] },
+    "Low": { "minScore": 0, "sla": "Annual", "actions": ["monitor"] }
+  },
+  "alert_thresholds": {
+    "slack_and_jira": 14,
+    "immediate_p0": 20
+  },
+  "context_modifiers": {
+    "vendor_unknown": 3,
+    "not_in_marketplace": 2,
+    "cross_platform": 2,
+    "github_org_wide": 2,
+    "new_shadow_it": 3,
+    "marketplace_verified_trusted": -2,
+    "google_unverified_app": 4,
+    "domain_brand_mismatch": 6,
+    "no_privacy_policy": 3,
+    "no_terms_of_service": 2,
+    "typosquat_detected": 8,
+    "recent_security_incident": 5,
+    "casa_not_met": 4,
+    "soc2_attested": -3,
+    "iso27001_certified": -2
+  },
+  "vendor_tiers": {
+    "T1_enterprise": { "trustMin": 90, "trustMax": 100 },
+    "T2_established": { "trustMin": 70, "trustMax": 89 },
+    "T3_known_niche": { "trustMin": 50, "trustMax": 69 },
+    "T4_unverified": { "trustMin": 25, "trustMax": 39, "default": 30 },
+    "T5_suspicious": { "trustMin": 0, "trustMax": 24 }
+  },
+  "reputation_sources": [
+    "Google Workspace Marketplace listing",
+    "GitHub Marketplace / verified publisher",
+    "G2 and TrustRadius category leaders",
+    "Fortune 500 / public company SaaS vendors",
+    "CISA known exploited / SaaS security guidance",
+    "Security community reports (r/netsec, Hacker News Show HN)",
+    "Default penalty for unmatched vendor names"
+  ],
+  "research_pipeline": {
+    "description": "Three-pillar vendor research before trusting composite alerts for business-required apps",
+    "default_unknown_trust": 30,
+    "research_required_when": "vendor_trust <= 39 OR reputation_status = REPUTATION_REVIEW_REQUIRED OR business_critical_grant",
+    "research_protocol": "config/vendor-research-protocol.json",
+    "research_checklist": "config/vendor-research-checklist.json",
+    "mcp_playbook": "prompts/07-vendor-research-enhanced.md",
+    "pillars": ["google_verification", "vendor_legitimacy", "security_compliance"],
+    "research_table": "vendor_reputation_research",
+    "lookup_precedence": "vendor_reputation_research > vendor_reputation_lookup > default_unknown",
+    "business_critical_trust_floor": 70,
+    "post_research_recalc": "composite_oauth_risk_scores refreshes when research row added",
+    "allowlist_table": "approved_allowlist",
+    "allowlist_effect": "suppress_alerts=true skips Slack/Jira; score still visible"
+  }
+}

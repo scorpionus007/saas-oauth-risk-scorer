@@ -6,9 +6,9 @@ import {
   Shield,
   Users,
   Search,
-  GitBranch,
   Bell,
   Clock,
+  History,
   LogOut,
 } from "lucide-react";
 
@@ -16,8 +16,8 @@ const NAV = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/apps", label: "App Inventory", icon: Shield },
   { href: "/dashboard/users", label: "User Exposure", icon: Users },
-  { href: "/dashboard/search", label: "OAuth Search", icon: Search },
-  { href: "/dashboard/cross-platform", label: "Cross-Platform", icon: GitBranch },
+  { href: "/dashboard/history", label: "OAuth History", icon: History },
+  { href: "/dashboard/search", label: "Ask AI / Search", icon: Search },
   { href: "/dashboard/recent", label: "Recent Activity", icon: Clock },
   { href: "/dashboard/alerts", label: "Alerts", icon: Bell },
 ];

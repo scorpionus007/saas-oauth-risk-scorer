@@ -1,12 +1,12 @@
 # Sola AI Prompt — CISO Executive Dashboard
 
 ```
-Create a CISO executive dashboard from unified_oauth_audit and gw_oauth_risk_scores.
+Create a CISO executive dashboard from composite_oauth_risk_scores (v2 composite algorithm).
 
 Include these sections:
-1. Summary stats: total connected apps, count by risk tier (Critical / High / Medium / Low), total users exposed to Critical apps
-2. Risk distribution chart: pie or bar showing app count per risk tier
-3. Top 5 riskiest apps table: app name, platform, risk tier, exposure count, worst permission
+1. Summary stats: total apps, count by composite risk tier, users exposed to Critical/High, count of unknown vendors (reputation_status = REPUTATION_REVIEW_REQUIRED)
+2. Risk distribution chart: app count per composite risk tier
+3. Top 5 riskiest apps: app name, platform, composite_score, vendor_trust, vendor_tier, users exposed
 4. Cross-platform exposure table from cross_platform_apps
 5. New apps this month from recently_added_apps
 6. Platform split: how many apps on Google Workspace vs GitHub

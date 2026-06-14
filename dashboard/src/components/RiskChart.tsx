@@ -1,5 +1,5 @@
 "use client";
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import type { AuditStats } from "@/lib/types";
 import { riskHex } from "@/lib/utils";
 
@@ -37,27 +37,3 @@ export function RiskPieChart({ stats }: { stats: AuditStats }) {
   );
 }
 
-export function PlatformBarChart({ gwCount, ghCount }: { gwCount: number; ghCount: number }) {
-  const data = [
-    { platform: "Google WS", apps: gwCount, fill: "#3b82f6" },
-    { platform: "GitHub", apps: ghCount, fill: "#8b5cf6" },
-  ];
-
-  return (
-    <ResponsiveContainer width="100%" height={120}>
-      <BarChart data={data} barSize={36}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#1f2d45" />
-        <XAxis dataKey="platform" tick={{ fill: "#64748b", fontSize: 12 }} axisLine={false} tickLine={false} />
-        <YAxis tick={{ fill: "#64748b", fontSize: 11 }} axisLine={false} tickLine={false} />
-        <Tooltip
-          contentStyle={{ background: "#1a2236", border: "1px solid #1f2d45", borderRadius: 8, fontSize: 12 }}
-          labelStyle={{ color: "#e2e8f0" }}
-          cursor={{ fill: "rgba(255,255,255,0.04)" }}
-        />
-        <Bar dataKey="apps" name="Apps" radius={[4, 4, 0, 0]}>
-          {data.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
-  );
-}

@@ -1,0 +1,153 @@
+{
+  "version": "2.0.0",
+  "name": "Enhanced Vendor Research Framework",
+  "description": "Three-pillar due diligence before final vendor_trust and composite score. Required for business-critical OAuth grants.",
+  "pillars": [
+    {
+      "id": "google_verification",
+      "title": "Google Verification Status",
+      "weight": 0.35,
+      "checks": [
+        {
+          "id": "gw_marketplace_listed",
+          "label": "Listed on Google Workspace Marketplace",
+          "how": "Search workspace.google.com/marketplace for app name",
+          "trust_delta": 8,
+          "fail_delta": 0
+        },
+        {
+          "id": "google_app_verified",
+          "label": "Google OAuth App Verification completed",
+          "how": "OAuth consent screen shows no 'unverified app' warning; check Google Cloud brand verification / verified badge on consent",
+          "trust_delta": 12,
+          "fail_delta": -15,
+          "modifier_on_fail": "google_unverified_app"
+        },
+        {
+          "id": "verified_publisher_badge",
+          "label": "Verified publisher in marketplace listing",
+          "how": "Marketplace app page shows verified publisher badge",
+          "trust_delta": 5,
+          "fail_delta": 0
+        }
+      ]
+    },
+    {
+      "id": "vendor_legitimacy",
+      "title": "Vendor Legitimacy",
+      "weight": 0.40,
+      "checks": [
+        {
+          "id": "domain_brand_match",
+          "label": "OAuth redirect/reply URL domain matches vendor brand",
+          "how": "Compare client_id publisher domain, redirect URIs, and privacy policy URL — flag if reply URL is unrelated domain, free hosting, or typosquat of known brand",
+          "trust_delta": 10,
+          "fail_delta": -25,
+          "modifier_on_fail": "domain_brand_mismatch",
+          "severity_on_fail": "critical"
+        },
+        {
+          "id": "privacy_policy_published",
+          "label": "Public Privacy Policy URL exists and loads",
+          "how": "Vendor website footer or marketplace listing links to privacy policy",
+          "trust_delta": 5,
+          "fail_delta": -8,
+          "modifier_on_fail": "no_privacy_policy"
+        },
+        {
+          "id": "terms_of_service_published",
+          "label": "Public Terms of Service URL exists",
+          "how": "Vendor website or marketplace listing",
+          "trust_delta": 3,
+          "fail_delta": -5,
+          "modifier_on_fail": "no_terms_of_service"
+        },
+        {
+          "id": "typosquat_detected",
+          "label": "App name is not a typosquat of known SaaS",
+          "how": "Levenshtein / manual compare vs Notion, Slack, Google, Microsoft, etc.",
+          "trust_delta": 0,
+          "fail_delta": -40,
+          "modifier_on_fail": "typosquat_detected",
+          "severity_on_fail": "critical"
+        },
+        {
+          "id": "company_identity_verified",
+          "label": "Identifiable legal entity behind the app",
+          "how": "WHOIS, LinkedIn company page, Crunchbase, SEC filings for public cos",
+          "trust_delta": 8,
+          "fail_delta": -10
+        }
+      ]
+    },
+    {
+      "id": "security_compliance",
+      "title": "Security & Compliance",
+      "weight": 0.25,
+      "checks": [
+        {
+          "id": "soc2_type2",
+          "label": "SOC 2 Type II attestation (current)",
+          "how": "Trust center, security page, or vendor questionnaire",
+          "trust_delta": 10,
+          "fail_delta": 0,
+          "modifier_on_pass": "soc2_attested"
+        },
+        {
+          "id": "iso27001",
+          "label": "ISO 27001 certification",
+          "how": "Trust center / security compliance page",
+          "trust_delta": 8,
+          "fail_delta": 0,
+          "modifier_on_pass": "iso27001_certified"
+        },
+        {
+          "id": "spin_ai_risk_assessment",
+          "label": "Spin.AI or equivalent SaaS risk assessment available",
+          "how": "Search Spin.AI Risk Assessment, Whistic, SecurityScorecard, or vendor trust portal",
+          "trust_delta": 6,
+          "fail_delta": 0
+        },
+        {
+          "id": "security_incidents_none_recent",
+          "label": "No major security incidents in last 24 months",
+          "how": "Search HN, r/netsec, breach databases, CISA advisories",
+          "trust_delta": 5,
+          "fail_delta": -20,
+          "modifier_on_fail": "recent_security_incident"
+        },
+        {
+          "id": "casa_tier2_plus",
+          "label": "Google CASA Tier 2+ (for apps using sensitive scopes)",
+          "how": "Required for restricted scopes; check verification report",
+          "trust_delta": 8,
+          "fail_delta": -12,
+          "modifier_on_fail": "casa_not_met"
+        }
+      ]
+    }
+  ],
+  "trust_calculation": {
+    "base_from_curated_list": "vendor_reputation_lookup match or default 30",
+    "apply_check_deltas": "Sum trust_delta for passed checks, fail_delta for failed",
+    "clamp": [0, 100],
+    "business_critical_override": "If app is business-required AND soc2 + google_verified + domain_match all pass, floor trust at 70"
+  },
+  "composite_modifiers_from_research": {
+    "google_unverified_app": 4,
+    "domain_brand_mismatch": 6,
+    "no_privacy_policy": 3,
+    "no_terms_of_service": 2,
+    "typosquat_detected": 8,
+    "recent_security_incident": 5,
+    "casa_not_met": 4,
+    "soc2_attested": -3,
+    "iso27001_certified": -2
+  },
+  "reputation_status_rules": {
+    "RESEARCHED_APPROVED": "All pillar 1+2 critical checks pass; trust >= 70",
+    "RESEARCHED_CONDITIONAL": "Passed legitimacy but missing compliance attestations",
+    "REPUTATION_REVIEW_REQUIRED": "No research row or trust <= 39",
+    "RESEARCHED_REJECTED": "typosquat_detected OR domain_brand_mismatch OR recent_security_incident"
+  }
+}
